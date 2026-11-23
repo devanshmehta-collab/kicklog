@@ -6,9 +6,15 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").slice(0, 150);
 
 function supabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new AppError(503, "not_configured", "Requests aren't switched on yet. Please message us on WhatsApp instead.");
+  // Accept the names the Supabase–Vercel integration uses as well as ours.
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) {
+    // Names only, never values, so this is safe to read in Vercel Runtime Logs.
+    const missing = [!url && "SUPABASE_URL", !key && "SUPABASE_SERVICE_ROLE_KEY"].filter(Boolean).join(", ");
+    console.error("[requests] not configured; missing env var(s):", missing);
+    throw new AppError(503, "not_configured", "Requests aren't switched on yet. Please message us on WhatsApp instead.");
+  }
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
