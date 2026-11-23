@@ -1,0 +1,160 @@
+/**
+ * HYPED STASH — brand film configuration.
+ * Everything you are likely to edit (copy, timings, colours, links, asset names)
+ * lives here. Scenes read from this file only.
+ */
+
+export const FPS = 30;
+
+export const brand = {
+  name: "HYPED STASH",
+  /** Shown if no logo file is supplied in public/assets/brand/ */
+  wordmarkLetterSpacing: "0.34em",
+  tagline: "Your personal access to global hype and luxury.",
+  colors: {
+    black: "#070707",
+    charcoal: "#121212",
+    graphite: "#1c1c1b",
+    ivory: "#f1ead9",
+    ivoryDim: "rgba(241,234,217,0.62)",
+    ivoryFaint: "rgba(241,234,217,0.14)",
+    /** Single restrained metallic accent — used sparingly (hairlines, sweeps). */
+    metal: "#b9a98a",
+  },
+  fonts: {
+    display: "'Cormorant Garamond', 'Times New Roman', serif",
+    ui: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+  },
+};
+
+/** Scene lengths in seconds. Total must stay ≈ 43s. */
+export const sceneSeconds = {
+  desire: 6,
+  problem: 6,
+  intro: 6,
+  journey: 11,
+  relationship: 7,
+  finale: 7,
+} as const;
+
+export const sceneOrder = [
+  "desire",
+  "problem",
+  "intro",
+  "journey",
+  "relationship",
+  "finale",
+] as const;
+
+export type SceneKey = (typeof sceneOrder)[number];
+
+export const sec = (s: number) => Math.round(s * FPS);
+
+export const sceneFrames = Object.fromEntries(
+  sceneOrder.map((k) => [k, sec(sceneSeconds[k])]),
+) as Record<SceneKey, number>;
+
+export const sceneStarts = (() => {
+  let acc = 0;
+  const out = {} as Record<SceneKey, number>;
+  for (const k of sceneOrder) {
+    out[k] = acc;
+    acc += sceneFrames[k];
+  }
+  return out;
+})();
+
+export const totalFrames = sceneOrder.reduce((a, k) => a + sceneFrames[k], 0);
+
+/** On-screen copy. Typography is the primary storyteller (sound-off safe). */
+export const copy = {
+  desire: {
+    line1: "There's always something you want.",
+    line2: "Finding it shouldn't be the hard part.",
+  },
+  problem: {
+    q1: "Sold out?",
+    q2: "Not available in India?",
+    q3: "Looking for a better price?",
+    closer: "That's where we come in.",
+    soldOutTag: "SOLD OUT",
+    internationalTag: "INTERNATIONAL RELEASE",
+  },
+  intro: {
+    meet: "Meet",
+    sub: "Your personal access to global hype and luxury.",
+  },
+  journey: {
+    steps: [
+      "You tell us what you want.",
+      "We find the right source.",
+      "We handle the details.",
+      "You get exactly what you came for.",
+    ],
+    /** Illustrative interface content — NOT a real customer conversation. */
+    illustrativeLabel: "Illustrative interface",
+    requestPrompt: "Looking for the exact pair — your size, your colour.",
+    searchLabel: "Searching our global network",
+    quoteTitle: "Your personalised quote",
+    quoteRows: ["The piece", "Sourcing & fulfilment", "Your price"],
+    quoteValue: "Quoted for you",
+    quoteCta: "Accept quote",
+    inboxName: "Hyped Stash",
+    replyText: "Request received.",
+    trackSteps: ["Requested", "Sourced", "Handled", "Delivered"],
+  },
+  relationship: {
+    l1: "More than a purchase.",
+    l2: "A relationship built on trust.",
+    l3: "Your taste. Your access.",
+    recommendation: "Picked for your taste",
+    communityLabel: "Private community",
+    communityPills: ["New in for you", "Your size is available", "Early look"],
+  },
+  finale: {
+    tagline: "Your access to hype & luxury.",
+    verbs: ["Discover.", "Request.", "Source."],
+    cta: "Join the Hyped Stash community.",
+    /** Shown beside / under the QR box. Replace with your real link. */
+    linkText: "wa.me/your-community-link",
+    qrPlaceholder: "Add your WhatsApp QR\n(brand/qr.png)",
+  },
+};
+
+/**
+ * Asset slots. Drop files into video/public/assets/... using these names
+ * (any of png / jpg / jpeg / webp / svg, or mp4 for lifestyle footage),
+ * then re-run `npm run dev` or any render script. Missing slots render as
+ * clearly labelled placeholders.
+ */
+export const assetSlots = {
+  logo: "brand/logo", // transparent PNG / SVG wordmark (ivory on transparent is best)
+  qr: "brand/qr", // WhatsApp community QR code
+  products: [
+    { slot: "products/01", label: "Sneakers", category: "SNEAKERS" },
+    { slot: "products/02", label: "Luxury bag", category: "BAGS" },
+    { slot: "products/03", label: "Watch", category: "WATCHES" },
+    { slot: "products/04", label: "Fashion piece", category: "FASHION" },
+    { slot: "products/05", label: "Limited release", category: "LIMITED" },
+    { slot: "products/06", label: "Accessory", category: "ACCESSORIES" },
+  ],
+  /** Optional: customer order imagery / sourcing screenshots (real ones only). */
+  community: [
+    { slot: "community/01", label: "Customer order (optional)" },
+    { slot: "community/02", label: "Sourcing screenshot (optional)" },
+    { slot: "community/03", label: "Community moment (optional)" },
+  ],
+  /** Optional lifestyle footage, used as scene-1 opener if present. */
+  lifestyleVideo: "community/lifestyle", // .mp4
+};
+
+export const audio = {
+  /** Original synthesised bed generated by `npm run audio`. */
+  generatedTrack: "audio/hyped-stash-ambient.wav",
+  /** Drop a licensed track here to replace the generated bed. */
+  customTrack: "audio/music", // .mp3 / .wav / .m4a
+  /** Optional voice-over, full length. */
+  voiceover: "audio/voiceover", // .mp3 / .wav / .m4a
+  volume: 0.8,
+  voiceoverVolume: 1,
+};

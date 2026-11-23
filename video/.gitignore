@@ -1,0 +1,4 @@
+node_modules
+out
+src/assetManifest.json
+public/audio/hyped-stash-ambient.wav

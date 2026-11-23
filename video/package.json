@@ -1,0 +1,30 @@
+{
+  "name": "hyped-stash-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Hyped Stash cinematic brand introduction (Remotion)",
+  "scripts": {
+    "assets": "tsx scripts/scan-assets.ts",
+    "audio": "tsx scripts/make-audio.ts",
+    "dev": "npm run assets && remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render": "npm run render:reel",
+    "render:reel": "npm run assets && remotion render src/index.ts HypedStash-Reel out/hyped-stash-reel-9x16.mp4 --codec=h264 --crf=16",
+    "render:web": "npm run assets && remotion render src/index.ts HypedStash-Web out/hyped-stash-web-16x9.mp4 --codec=h264 --crf=16",
+    "render:all": "npm run render:reel && npm run render:web",
+    "still": "npm run assets && remotion still src/index.ts HypedStash-Reel out/poster.png --frame=360"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.546",
+    "@remotion/google-fonts": "^4.0.546",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.546"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
