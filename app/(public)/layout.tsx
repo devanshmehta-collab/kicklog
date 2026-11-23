@@ -17,6 +17,7 @@ export default async function PublicLayout({ children }: { children: React.React
             {name}
             <span className="text-accent">.</span>
           </Link>
+          <Link href="/request" className="ml-auto mr-3 text-sm text-muted hover:text-fg">Request a product</Link>
           {wa && (
             <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-semibold text-black transition hover:brightness-110">
               <MessageCircle size={15} /> Chat

@@ -8,3 +8,5 @@ uploads
 next-env.d.ts
 test-results
 playwright-report
+video/out
+video/src/assetManifest.json
