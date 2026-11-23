@@ -1,21 +1,76 @@
 import { createClient } from "@supabase/supabase-js";
+import { sql } from "drizzle-orm";
+import { getDb } from "../db";
 import { AppError } from "../errors";
 import type { RequestFormInput } from "../request-form";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").slice(0, 150);
 
-function supabase() {
-  // Accept the names the Supabase–Vercel integration uses as well as ours.
+type Row = {
+  name: string;
+  email: string;
+  whatsapp: string | null;
+  product: string;
+  size_colour: string | null;
+  budget: string | null;
+  notes: string | null;
+  ip: string;
+};
+type Store = { insert(row: Row): Promise<string>; flag(id: string, flags: { owner_emailed?: boolean; reply_sent?: boolean }): Promise<void> };
+
+const DDL = sql`create table if not exists public.request_form_submissions (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null, email text not null, whatsapp text, product text not null,
+  size_colour text, budget text, notes text, ip text,
+  owner_emailed boolean not null default false, reply_sent boolean not null default false
+)`;
+let ensured = false;
+
+/**
+ * Where requests are saved:
+ *  1. Supabase API, if SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set;
+ *  2. otherwise the app's own Postgres (DATABASE_URL), which is Supabase's database when
+ *     DATABASE_URL is a Supabase connection string. The table is created on first use.
+ */
+async function getStore(): Promise<Store> {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) {
-    // Names only, never values, so this is safe to read in Vercel Runtime Logs.
-    const missing = [!url && "SUPABASE_URL", !key && "SUPABASE_SERVICE_ROLE_KEY"].filter(Boolean).join(", ");
-    console.error("[requests] not configured; missing env var(s):", missing);
-    throw new AppError(503, "not_configured", "Requests aren't switched on yet. Please message us on WhatsApp instead.");
+  if (url && key) {
+    const sb = createClient(url, key, { auth: { persistSession: false } });
+    return {
+      async insert(row) {
+        const { data, error } = await sb.from("request_form_submissions").insert(row).select("id").single();
+        if (error || !data) throw new Error(`${error?.code} ${error?.message}`);
+        return data.id as string;
+      },
+      async flag(id, flags) {
+        await sb.from("request_form_submissions").update(flags).eq("id", id);
+      },
+    };
   }
-  return createClient(url, key, { auth: { persistSession: false } });
+  // Names only, never values, so this is safe to read in Vercel Runtime Logs.
+  console.error("[requests] Supabase API env vars missing (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY); using DATABASE_URL instead");
+  const db = await getDb();
+  if (!ensured) {
+    await db.execute(DDL);
+    ensured = true;
+  }
+  return {
+    async insert(r) {
+      const res = await db.execute(
+        sql`insert into public.request_form_submissions (name, email, whatsapp, product, size_colour, budget, notes, ip)
+            values (${r.name}, ${r.email}, ${r.whatsapp}, ${r.product}, ${r.size_colour}, ${r.budget}, ${r.notes}, ${r.ip})
+            returning id`,
+      );
+      const rows = (res as unknown as { rows?: { id: string }[] }).rows ?? (res as unknown as { id: string }[]);
+      return rows[0].id;
+    },
+    async flag(id, f) {
+      await db.execute(sql`update public.request_form_submissions set owner_emailed = ${!!f.owner_emailed}, reply_sent = ${!!f.reply_sent} where id = ${id}`);
+    },
+  };
 }
 
 async function sendEmail(msg: { to: string; subject: string; html: string; text: string; replyTo?: string }) {
@@ -34,10 +89,11 @@ const shop = () => process.env.NEXT_PUBLIC_SHOP_NAME || "Hyped Stash";
 
 /** Saves the request, emails the owner, and sends the customer an automatic reply. */
 export async function submitSourcingRequest(input: RequestFormInput, ip: string) {
-  const db = supabase();
-  const { data, error } = await db
-    .from("sourcing_requests")
-    .insert({
+  let store: Store;
+  let id: string;
+  try {
+    store = await getStore();
+    id = await store.insert({
       name: input.name,
       email: input.email,
       whatsapp: input.whatsapp || null,
@@ -46,13 +102,13 @@ export async function submitSourcingRequest(input: RequestFormInput, ip: string)
       budget: input.budget || null,
       notes: input.notes || null,
       ip,
-    })
-    .select("id")
-    .single();
-  if (error || !data) {
-    console.error("[requests] insert failed:", error?.code, error?.message);
+    });
+  } catch (e) {
+    const err = e as Error & { cause?: { message?: string; code?: string } };
+    console.error("[requests] save failed:", err.cause?.code, err.cause?.message ?? err.message.split("\n")[0]);
     throw new AppError(500, "save_failed", "We couldn't save your request. Please try again or message us on WhatsApp.");
   }
+  const data = { id };
 
   // From here on the request is safely stored; email problems must not fail the form.
   const owner = process.env.REQUEST_NOTIFY_EMAIL || process.env.OWNER_EMAIL;
@@ -98,6 +154,6 @@ export async function submitSourcingRequest(input: RequestFormInput, ip: string)
     console.error("[requests] auto-reply failed:", (e as Error).message);
   }
 
-  if (Object.keys(flags).length) await db.from("sourcing_requests").update(flags).eq("id", data.id);
+  if (Object.keys(flags).length) await store.flag(data.id, flags).catch(() => {});
   return { id: data.id as string };
 }
