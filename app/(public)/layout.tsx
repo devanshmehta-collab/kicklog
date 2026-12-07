@@ -28,10 +28,10 @@ export default async function PublicLayout({ children }: { children: React.React
       </header>
       <main>{children}</main>
       <ConciergeChat whatsapp={wa} shopName={name} />
-      <footer className="mt-24 border-t border-line/60 py-8">
+      <footer className="mt-24 border-t border-line/60 pt-8 pb-24">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between px-4 text-xs text-muted sm:px-8">
           <span>© {new Date().getFullYear()} {name}</span>
-          <Link href="/login" className="hover:text-fg">Seller sign in</Link>
+          <Link href="/login" className="rounded-full border border-line px-4 py-2 text-sm font-medium text-fg transition hover:bg-raised">Backend login</Link>
         </div>
       </footer>
     </div>
