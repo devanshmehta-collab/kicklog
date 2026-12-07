@@ -20,7 +20,7 @@ export async function POST(req: Request): Promise<Response> {
     if (origin && host && new URL(origin).host !== host) {
       return NextResponse.json({ error: { code: "forbidden", message: "Cross-origin request blocked" } }, { status: 403 });
     }
-    if (!process.env.OPENROUTER_API_KEY) throw new AppError(503, "chat_unavailable", "The assistant isn't available right now.");
+    if (!process.env.OPENROUTER_API_KEY) throw new AppError(503, "chat_unavailable", "The assistant isn't available right now. Please message us on WhatsApp.");
 
     const ip = clientIp(req);
     rateLimit(`chat:${ip}`, 20, 10 * 60_000); // 20 messages per 10 minutes per visitor

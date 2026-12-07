@@ -47,7 +47,8 @@ export function ConciergeChat({ whatsapp, shopName }: { whatsapp: string; shopNa
       const { reply, ...extra } = j as ConciergeReply;
       setMsgs([...next, { role: "assistant", content: reply, extra }]);
     } catch (err) {
-      setMsgs([...next, { role: "assistant", content: (err as Error).message }]);
+      // On any failure, say so plainly and offer WhatsApp so the customer is never stuck.
+      setMsgs([...next, { role: "assistant", content: (err as Error).message, extra: { products: [], draft: null, ready: false, handoff: true } }]);
     } finally {
       setBusy(false);
     }

@@ -57,8 +57,9 @@ describe("ConciergeChat", () => {
 
   it("shows a friendly message when the assistant is unavailable", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() => json({ error: { message: "The assistant had a problem. Please try again, or message us on WhatsApp." } }, 503));
-    render(<ConciergeChat whatsapp="" shopName="Hyped Stash" />);
+    render(<ConciergeChat whatsapp="919876543210" shopName="Hyped Stash" />);
     await ask("hi");
     expect(await screen.findByText(/The assistant had a problem/)).toBeTruthy();
+    expect(screen.getByText("Continue on WhatsApp").getAttribute("href")).toBe("https://wa.me/919876543210");
   });
 });

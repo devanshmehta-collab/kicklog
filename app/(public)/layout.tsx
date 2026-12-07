@@ -27,7 +27,7 @@ export default async function PublicLayout({ children }: { children: React.React
         </div>
       </header>
       <main>{children}</main>
-      {process.env.OPENROUTER_API_KEY ? <ConciergeChat whatsapp={wa} shopName={name} /> : null}
+      <ConciergeChat whatsapp={wa} shopName={name} />
       <footer className="mt-24 border-t border-line/60 py-8">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between px-4 text-xs text-muted sm:px-8">
           <span>© {new Date().getFullYear()} {name}</span>
