@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, MessageCircle, X } from "lucide-react";
 import * as React from "react";
 import { formatINR } from "@/lib/money";
 import type { PublicProduct } from "@/lib/services/catalog";
@@ -45,9 +45,15 @@ export function ProductModal({ p, whatsapp, onClose }: { p: PublicProduct; whats
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={p.name} className="rise scroll-thin relative grid max-h-[94dvh] w-full max-w-5xl overflow-y-auto rounded-t-3xl border border-line bg-surface sm:rounded-3xl md:grid-cols-[1.1fr_1fr]">
-        <button onClick={onClose} aria-label="Close" className="absolute top-3 right-3 z-10 rounded-full bg-bg/80 p-2 text-fg backdrop-blur hover:bg-bg">
-          <X size={18} />
-        </button>
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          <a href={`/shop/${p.id}`} target="_blank" rel="noopener noreferrer" aria-label="Open in new tab" title="Open in new tab" className="inline-flex items-center gap-1.5 rounded-full bg-bg/80 py-2 pr-3 pl-2.5 text-xs font-medium text-fg backdrop-blur hover:bg-bg">
+            <ExternalLink size={15} />
+            <span className="hidden sm:inline">Open in new tab</span>
+          </a>
+          <button onClick={onClose} aria-label="Close" className="rounded-full bg-bg/80 p-2 text-fg backdrop-blur hover:bg-bg">
+            <X size={18} />
+          </button>
+        </div>
 
         {/* gallery */}
         <div className="bg-raised md:sticky md:top-0 md:self-start">
